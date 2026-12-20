@@ -28,6 +28,8 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+        // FlowRow (chip layouts) is still marked experimental in Compose; opt in for the whole module.
+        freeCompilerArgs += "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi"
     }
 }
 
