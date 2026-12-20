@@ -1,0 +1,18 @@
+# Build output and caches
+build/
+.gradle/
+app/build/
+*.apk
+*.aab
+
+# Local machine settings
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS files
+.DS_Store
+Thumbs.db

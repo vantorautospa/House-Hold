@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Preview of Option 2 (Ledger): large icon plus how it looks on a launcher at real sizes. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="460" viewBox="0 0 960 460">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#14213D"/>
+      <stop offset="1" stop-color="#060A13"/>
+    </linearGradient>
+    <linearGradient id="neon" x1="30" y1="20" x2="78" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="1.8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <symbol id="ledger" viewBox="0 0 108 108">
+      <rect width="108" height="108" fill="url(#bg)"/>
+      <rect x="30" y="20" width="48" height="68" rx="6" fill="#0E1A2F" stroke="url(#neon)" stroke-width="2" filter="url(#glow)"/>
+      <path d="M54,27 L65,37 L65,47 L43,47 L43,37 Z" fill="url(#neon)" filter="url(#glow)"/>
+      <rect x="38" y="54" width="32" height="3" rx="1.5" fill="#334155"/>
+      <rect x="38" y="61" width="24" height="3" rx="1.5" fill="#334155"/>
+      <rect x="38" y="68" width="28" height="3" rx="1.5" fill="#334155"/>
+      <rect x="38" y="77" width="32" height="4" rx="2" fill="#34D399"/>
+    </symbol>
+    <clipPath id="c120"><rect x="420" y="80" width="120" height="120" rx="28"/></clipPath>
+    <clipPath id="c72"><rect x="580" y="128" width="72" height="72" rx="17"/></clipPath>
+    <clipPath id="c48"><rect x="690" y="152" width="48" height="48" rx="11"/></clipPath>
+    <clipPath id="cc72"><circle cx="826" cy="164" r="36"/></clipPath>
+  </defs>
+  <rect width="960" height="460" fill="#0B1020"/>
+  <text x="40" y="60" fill="#E6F1FF" font-size="22" font-family="sans-serif" font-weight="bold">Option 2 · Ledger</text>
+  <use xlink:href="#ledger" x="40" y="100" width="300" height="300"/>
+
+  <text x="420" y="60" fill="#7C8AA5" font-size="14" font-family="sans-serif">Launcher preview</text>
+  <g clip-path="url(#c120)"><use xlink:href="#ledger" x="420" y="80" width="120" height="120"/></g>
+  <g clip-path="url(#c72)"><use xlink:href="#ledger" x="580" y="128" width="72" height="72"/></g>
+  <g clip-path="url(#c48)"><use xlink:href="#ledger" x="690" y="152" width="48" height="48"/></g>
+  <g clip-path="url(#cc72)"><use xlink:href="#ledger" x="790" y="128" width="72" height="72"/></g>
+
+  <text x="420" y="232" fill="#7C8AA5" font-size="12" font-family="sans-serif">Large</text>
+  <text x="580" y="222" fill="#7C8AA5" font-size="12" font-family="sans-serif">Medium</text>
+  <text x="690" y="222" fill="#7C8AA5" font-size="12" font-family="sans-serif">Small</text>
+  <text x="790" y="222" fill="#7C8AA5" font-size="12" font-family="sans-serif">Circle</text>
+
+  <text x="420" y="300" fill="#E6F1FF" font-size="15" font-family="sans-serif">Ye receipt ledger ko app ka expense sheet dikhata hai.</text>
+  <text x="420" y="326" fill="#7C8AA5" font-size="13" font-family="sans-serif">Upar neon ghar: Home ka ghar. Neeche green line: total.</text>
+  <text x="420" y="348" fill="#7C8AA5" font-size="13" font-family="sans-serif">Chhote size par bhi lines aur ghar saaf nazar aate hain.</text>
+</svg>
