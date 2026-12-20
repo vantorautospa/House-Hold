@@ -46,6 +46,13 @@ import com.example.houseexpense.util.formatTime
 import com.example.houseexpense.util.periodLabel
 import com.example.houseexpense.viewmodel.AppViewModel
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.example.houseexpense.ui.components.TintButton
+import com.example.houseexpense.util.PdfExport
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val W_SERIAL = 0.7f
 private const val W_DATE = 1.05f
@@ -62,6 +69,8 @@ fun SheetScreen(vm: AppViewModel) {
     val received by vm.receivedTotal.collectAsState()
     val spent by vm.spent.collectAsState()
     val remaining = received - spent
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     LazyColumn(
         modifier = Modifier
@@ -71,6 +80,29 @@ fun SheetScreen(vm: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { ScreenHeader(title = "Expense sheet") }
+
+        item {
+            TintButton(
+                text = "Export PDF",
+                color = Cyan,
+                onClick = {
+                    val label = periodLabel(period, anchor)
+                    scope.launch {
+                        val file = withContext(Dispatchers.IO) {
+                            PdfExport.exportSheet(
+                                context = context,
+                                periodTitle = label,
+                                expenses = expenses,
+                                received = received,
+                                spent = spent
+                            )
+                        }
+                        PdfExport.share(context, file, "Expense sheet $label")
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
         item {
             PeriodBar(

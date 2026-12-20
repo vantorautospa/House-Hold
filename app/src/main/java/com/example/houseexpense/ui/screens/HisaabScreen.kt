@@ -34,6 +34,13 @@ import com.example.houseexpense.util.formatShortDate
 import com.example.houseexpense.util.percentOf
 import com.example.houseexpense.util.periodLabel
 import com.example.houseexpense.viewmodel.AppViewModel
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.example.houseexpense.ui.components.TintButton
+import com.example.houseexpense.util.PdfExport
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun HisaabScreen(vm: AppViewModel) {
@@ -49,6 +56,8 @@ fun HisaabScreen(vm: AppViewModel) {
     val topPurpose = byPurpose.firstOrNull()
     val topMember = byMember.firstOrNull()
     val largest = biggest
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
@@ -58,6 +67,29 @@ fun HisaabScreen(vm: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         ScreenHeader(title = "Hisaab")
+
+        TintButton(
+            text = "Export PDF",
+            color = Cyan,
+            onClick = {
+                val label = periodLabel(period, anchor)
+                scope.launch {
+                    val file = withContext(Dispatchers.IO) {
+                        PdfExport.exportHisaab(
+                            context = context,
+                            periodTitle = label,
+                            received = received,
+                            spent = spent,
+                            byPurpose = byPurpose,
+                            byMember = byMember,
+                            biggest = largest
+                        )
+                    }
+                    PdfExport.share(context, file, "Hisaab $label")
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
 
         PeriodBar(
             period = period,

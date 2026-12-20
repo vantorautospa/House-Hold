@@ -24,9 +24,10 @@ interface ExpenseDao {
     @Insert
     suspend fun insert(expense: ExpenseEntity): Long
 
+    /** Sheet order follows the serial number (001 first), not the time typed in. */
     @Query(
         "SELECT * FROM expenses WHERE dateEpochDay BETWEEN :from AND :to " +
-            "ORDER BY dateEpochDay ASC, minuteOfDay ASC"
+            "ORDER BY serial ASC"
     )
     fun between(from: Long, to: Long): Flow<List<ExpenseEntity>>
 

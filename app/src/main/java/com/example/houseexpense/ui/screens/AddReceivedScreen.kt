@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,7 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.houseexpense.ui.components.AddMemberDialog
 import com.example.houseexpense.ui.components.AutoStampCard
 import com.example.houseexpense.ui.components.ChipFlow
@@ -31,6 +35,7 @@ import com.example.houseexpense.ui.components.SelectChip
 import com.example.houseexpense.ui.components.TimePickerDialog
 import com.example.houseexpense.ui.theme.Cyan
 import com.example.houseexpense.ui.theme.Green
+import com.example.houseexpense.ui.theme.TextMuted
 import com.example.houseexpense.util.formatPlain
 import com.example.houseexpense.util.formatRs
 import com.example.houseexpense.viewmodel.AppViewModel
@@ -54,7 +59,8 @@ fun AddReceivedScreen(vm: AppViewModel, onBack: () -> Unit) {
     var saving by remember { mutableStateOf(false) }
 
     val amount = amountText.toLongOrNull() ?: 0L
-    val canSave = from != null && amount > 0L && !saving
+    val missing = from == null || amount <= 0L
+    val canSave = !missing && !saving
 
     fun save() {
         val f = from ?: return
@@ -68,77 +74,100 @@ fun AddReceivedScreen(vm: AppViewModel, onBack: () -> Unit) {
         ) { onBack() }
     }
 
+    // Form scrolls above; the Save button stays pinned above the nav bar and keyboard.
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp)
+            .navigationBarsPadding()
+            .imePadding()
     ) {
-        ScreenHeader(title = "Add Received", onBack = onBack)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            ScreenHeader(title = "Add Received", onBack = onBack)
 
-        AutoStampCard(
-            leftLabel = "Type",
-            leftValue = "Received",
-            tint = Green,
-            date = LocalDate.now(),
-            time = time,
-            onEditTime = { showTime = true }
-        )
+            AutoStampCard(
+                leftLabel = "Type",
+                leftValue = "Received",
+                tint = Green,
+                date = LocalDate.now(),
+                time = time,
+                onEditTime = { showTime = true }
+            )
 
-        SectionLabel("Received from")
-        ChipFlow {
-            members.forEach { m ->
-                SelectChip(
-                    label = m.name,
-                    selected = from == m.name,
-                    onClick = { from = m.name }
-                )
+            SectionLabel("Received from")
+            ChipFlow {
+                members.forEach { m ->
+                    SelectChip(
+                        label = m.name,
+                        selected = from == m.name,
+                        onClick = { from = m.name }
+                    )
+                }
+                SelectChip(label = "+ Add", selected = false, onClick = { showAddMember = true })
             }
-            SelectChip(label = "+ Add", selected = false, onClick = { showAddMember = true })
+
+            OutlinedTextField(
+                value = purpose,
+                onValueChange = { purpose = it },
+                label = { Text("Purpose") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            SectionLabel("Amount (Rs)")
+            OutlinedTextField(
+                value = amountText,
+                onValueChange = { v -> amountText = v.filter { it.isDigit() }.take(9) },
+                label = { Text("Amount") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+            ChipFlow {
+                quickAmounts.forEach { q ->
+                    SelectChip(
+                        label = formatPlain(q),
+                        selected = amount == q,
+                        onClick = { amountText = q.toString() }
+                    )
+                }
+            }
+
+            if (amount > 0L) {
+                GlassCard {
+                    SectionLabel("After saving")
+                    KeyValueLine("Received so far", formatRs(received))
+                    KeyValueLine("This receipt", "+" + formatPlain(amount), Green)
+                    KeyValueLine("Spent", formatRs(spent))
+                    KeyValueLine("Remaining", formatRs(received + amount - spent), Cyan)
+                }
+            }
         }
 
-        OutlinedTextField(
-            value = purpose,
-            onValueChange = { purpose = it },
-            label = { Text("Purpose") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        SectionLabel("Amount (Rs)")
-        OutlinedTextField(
-            value = amountText,
-            onValueChange = { v -> amountText = v.filter { it.isDigit() }.take(9) },
-            label = { Text("Amount") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
-        )
-        ChipFlow {
-            quickAmounts.forEach { q ->
-                SelectChip(
-                    label = formatPlain(q),
-                    selected = amount == q,
-                    onClick = { amountText = q.toString() }
-                )
-            }
-        }
-
-        if (amount > 0L) {
-            GlassCard {
-                SectionLabel("After saving")
-                KeyValueLine("Received so far", formatRs(received))
-                KeyValueLine("This receipt", "+" + formatPlain(amount), Green)
-                KeyValueLine("Spent", formatRs(spent))
-                KeyValueLine("Remaining", formatRs(received + amount - spent), Cyan)
-            }
+        if (missing) {
+            Text(
+                text = "Pick who it came from and an amount to save.",
+                color = TextMuted,
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+            )
         }
 
         NeonButton(
             text = "Save received",
             onClick = { save() },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp, bottom = 12.dp),
             enabled = canSave
         )
     }

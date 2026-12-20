@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,7 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.houseexpense.ui.components.AddMemberDialog
 import com.example.houseexpense.ui.components.AutoStampCard
 import com.example.houseexpense.ui.components.ChipFlow
@@ -32,6 +36,7 @@ import com.example.houseexpense.ui.components.TimePickerDialog
 import com.example.houseexpense.ui.theme.Cyan
 import com.example.houseexpense.ui.theme.Green
 import com.example.houseexpense.ui.theme.Red
+import com.example.houseexpense.ui.theme.TextMuted
 import com.example.houseexpense.util.formatPlain
 import com.example.houseexpense.util.formatRs
 import com.example.houseexpense.viewmodel.AppViewModel
@@ -56,7 +61,8 @@ fun AddExpenseScreen(vm: AppViewModel, onBack: () -> Unit) {
     var saving by remember { mutableStateOf(false) }
 
     val amount = amountText.toLongOrNull() ?: 0L
-    val canSave = member != null && purpose != null && amount > 0L && !saving
+    val missing = member == null || purpose == null || amount <= 0L
+    val canSave = !missing && !saving
 
     fun save() {
         val m = member ?: return
@@ -66,71 +72,95 @@ fun AddExpenseScreen(vm: AppViewModel, onBack: () -> Unit) {
         vm.addExpense(member = m, purpose = p, amount = amount, time = time) { onBack() }
     }
 
+    // Outer column is fixed: the form scrolls above, and the Save button stays pinned
+    // above the navigation bar and the keyboard so it is always visible.
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp)
+            .navigationBarsPadding()
+            .imePadding()
     ) {
-        ScreenHeader(title = "Add Expense", onBack = onBack)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            ScreenHeader(title = "Add Expense", onBack = onBack)
 
-        AutoStampCard(
-            leftLabel = "Serial",
-            leftValue = String.format("%03d", nextSerial),
-            tint = Cyan,
-            date = LocalDate.now(),
-            time = time,
-            onEditTime = { showTime = true }
-        )
+            AutoStampCard(
+                leftLabel = "Serial",
+                leftValue = String.format("%03d", nextSerial),
+                tint = Cyan,
+                date = LocalDate.now(),
+                time = time,
+                onEditTime = { showTime = true }
+            )
 
-        SectionLabel("Name · who spent")
-        ChipFlow {
-            members.forEach { m ->
-                SelectChip(
-                    label = m.name,
-                    selected = member == m.name,
-                    onClick = { member = m.name }
-                )
+            SectionLabel("Name · who spent")
+            ChipFlow {
+                members.forEach { m ->
+                    SelectChip(
+                        label = m.name,
+                        selected = member == m.name,
+                        onClick = { member = m.name }
+                    )
+                }
+                SelectChip(label = "+ Add", selected = false, onClick = { showAddMember = true })
             }
-            SelectChip(label = "+ Add", selected = false, onClick = { showAddMember = true })
+
+            SectionLabel("Purpose")
+            ChipFlow {
+                expensePurposes.forEach { p ->
+                    SelectChip(label = p, selected = purpose == p, onClick = { purpose = p })
+                }
+            }
+
+            SectionLabel("Amount (Rs)")
+            OutlinedTextField(
+                value = amountText,
+                onValueChange = { v -> amountText = v.filter { it.isDigit() }.take(9) },
+                label = { Text("Amount") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (amount > 0L) {
+                GlassCard {
+                    SectionLabel("After saving")
+                    KeyValueLine("Received", formatRs(received))
+                    KeyValueLine("Spent before", formatRs(spent))
+                    KeyValueLine("This expense", "−" + formatPlain(amount), Red)
+                    KeyValueLine(
+                        "Remaining",
+                        formatRs(received - spent - amount),
+                        Green
+                    )
+                }
+            }
         }
 
-        SectionLabel("Purpose")
-        ChipFlow {
-            expensePurposes.forEach { p ->
-                SelectChip(label = p, selected = purpose == p, onClick = { purpose = p })
-            }
-        }
-
-        SectionLabel("Amount (Rs)")
-        OutlinedTextField(
-            value = amountText,
-            onValueChange = { v -> amountText = v.filter { it.isDigit() }.take(9) },
-            label = { Text("Amount") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        if (amount > 0L) {
-            GlassCard {
-                SectionLabel("After saving")
-                KeyValueLine("Received", formatRs(received))
-                KeyValueLine("Spent before", formatRs(spent))
-                KeyValueLine("This expense", "−" + formatPlain(amount), Red)
-                KeyValueLine(
-                    "Remaining",
-                    formatRs(received - spent - amount),
-                    Green
-                )
-            }
+        if (missing) {
+            Text(
+                text = "Pick a name, a purpose and an amount to save.",
+                color = TextMuted,
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+            )
         }
 
         NeonButton(
             text = "Save expense",
             onClick = { save() },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp, bottom = 12.dp),
             enabled = canSave
         )
     }
